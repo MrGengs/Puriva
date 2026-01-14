@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PURIVA - UV-C & AI Sterilization System</title>
+    <meta name="description" content="PURIVA - UV-C & AI Sterilization System for food. Up to 94% bacteria reduction with advanced technology and 89% AI accuracy.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/png" href="image/logo.png">
+    
+    <style>
+        /* Smooth scrolling */
+        html {
+            scroll-behavior: smooth;
+        }
+        
+        /* Animasi fade in */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out;
+        }
+        
+        /* Animasi untuk angka statistik */
+        @keyframes countUp {
+            from {
+                opacity: 0;
+                transform: scale(0.5);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .count-up {
+            animation: countUp 1s ease-out;
+        }
+        
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        /* Hover effect untuk card */
+        .feature-card {
+            transition: all 0.3s ease;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Parallax effect untuk hero */
+        .hero-parallax {
+            background-attachment: fixed;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+        }
+        
+        @media (max-width: 768px) {
+            .hero-parallax {
+                background-attachment: scroll;
+            }
+        }
+        
+        /* Glass morphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        /* Floating animation */
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+        
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-sm shadow-md transition-all duration-300" id="navbar">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex items-center space-x-3">
+                    <img src="image/logo.png" alt="PURIVA Logo" class="h-12 w-12 object-contain">
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold gradient-text">PURIVA</h1>
+                        <p class="text-xs text-gray-600 hidden sm:block">UV-C & AI Sterilization System</p>
+                    </div>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#beranda" class="text-gray-700 hover:text-blue-600 font-medium transition-colors">Home</a>
+                    <a href="#tentang" class="text-gray-700 hover:text-blue-600 font-medium transition-colors">About</a>
+                    <a href="#fitur" class="text-gray-700 hover:text-blue-600 font-medium transition-colors">Features</a>
+                    <a href="#keunggulan" class="text-gray-700 hover:text-blue-600 font-medium transition-colors">Advantages</a>
+                    <a href="#kontak" class="text-gray-700 hover:text-blue-600 font-medium transition-colors">Contact</a>
+                    <a href="auth.html" class="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-2 rounded-lg font-medium shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300">
+                        <i class="fas fa-sign-in-alt mr-2"></i>Login
+                    </a>
+                </div>
+                <button id="mobile-menu-btn" class="md:hidden text-gray-700 hover:text-blue-600">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t">
+            <div class="px-4 py-4 space-y-3">
+                <a href="#beranda" class="block text-gray-700 hover:text-blue-600 font-medium py-2">Home</a>
+                <a href="#tentang" class="block text-gray-700 hover:text-blue-600 font-medium py-2">About</a>
+                <a href="#fitur" class="block text-gray-700 hover:text-blue-600 font-medium py-2">Features</a>
+                <a href="#keunggulan" class="block text-gray-700 hover:text-blue-600 font-medium py-2">Advantages</a>
+                <a href="#kontak" class="block text-gray-700 hover:text-blue-600 font-medium py-2">Contact</a>
+                <a href="auth.html" class="block bg-gradient-to-r from-blue-600 to-blue-700 text-white px-6 py-3 rounded-lg font-medium text-center shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300 mt-4">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Login
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="beranda" class="relative min-h-screen flex items-center justify-center pt-20 bg-gradient-to-br from-blue-50 via-white to-blue-50 overflow-hidden">
+        <!-- Background Pattern -->
+        <div class="absolute inset-0 opacity-5">
+            <div class="absolute inset-0" style="background-image: radial-gradient(circle, #2563eb 1px, transparent 1px); background-size: 50px 50px;"></div>
+        </div>
+        
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-20 relative z-10">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <!-- Left Content -->
+                <div class="text-center lg:text-left fade-in-up">
+                    <div class="inline-block mb-4">
+                        <span class="bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold">
+                            <i class="fas fa-star mr-2"></i>Leading Technology
+                        </span>
+                    </div>
+                    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+                        UV-C & AI Sterilization
+                        <span class="gradient-text">System</span>
+                        for Food
+                    </h1>
+                    <p class="text-lg sm:text-xl text-gray-600 mb-8 leading-relaxed">
+                        Up to <strong class="text-blue-600">94%</strong> bacteria reduction in less than 20 minutes with advanced UV-C technology and <strong class="text-blue-600">89%</strong> AI accuracy.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+                        <a href="#tentang" class="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-4 rounded-xl font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300 inline-flex items-center justify-center">
+                            <span>Learn More</span>
+                            <i class="fas fa-arrow-right ml-2"></i>
+                        </a>
+                        <a href="#kontak" class="bg-white text-blue-600 border-2 border-blue-600 px-8 py-4 rounded-xl font-semibold shadow-md hover:shadow-lg transform hover:scale-105 transition-all duration-300 inline-flex items-center justify-center">
+                            <span>Contact Us</span>
+                            <i class="fas fa-phone ml-2"></i>
+                        </a>
+                    </div>
+                    
+                    <!-- Stats Mini -->
+                    <div class="grid grid-cols-3 gap-4 mt-12">
+                        <div class="text-center lg:text-left">
+                            <div class="text-3xl font-bold text-blue-600">94%</div>
+                            <div class="text-sm text-gray-600">Bacteria Reduction</div>
+                        </div>
+                        <div class="text-center lg:text-left">
+                            <div class="text-3xl font-bold text-green-600">89%</div>
+                            <div class="text-sm text-gray-600">AI Accuracy</div>
+                        </div>
+                        <div class="text-center lg:text-left">
+                            <div class="text-3xl font-bold text-purple-600">20</div>
+                            <div class="text-sm text-gray-600">Minutes</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right Content - Product Image -->
+                <div class="flex justify-center lg:justify-end fade-in-up">
+                    <div class="relative">
+                        <div class="absolute inset-0 bg-gradient-to-r from-blue-400 to-blue-600 rounded-3xl transform rotate-6 opacity-20 blur-2xl"></div>
+                        <div class="relative bg-white rounded-3xl shadow-2xl p-8 float-animation">
+                            <img src="image/produk.jpeg" alt="PURIVA UV Sterilizer" class="w-full h-auto rounded-2xl object-cover max-w-md">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-8 left-1/2 transform -translate-x-1/2 animate-bounce">
+            <a href="#tentang" class="text-blue-600 text-2xl">
+                <i class="fas fa-chevron-down"></i>
+            </a>
+        </div>
+    </section>
+
+    <!-- Tentang Kami Section -->
+    <section id="tentang" class="py-20 bg-white">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 fade-in-up">
+                <h2 class="text-4xl sm:text-5xl font-bold text-gray-900 mb-4">
+                    About <span class="gradient-text">PURIVA</span>
+                </h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Innovative solution for food sterilization using UV-C technology and artificial intelligence
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center mb-16">
+                <div class="fade-in-up">
+                    <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-8 shadow-lg">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-4">Our Vision</h3>
+                        <p class="text-gray-700 leading-relaxed mb-6">
+                            To become the leading solution in food sterilization by combining proven effective UV-C technology with artificial intelligence to ensure optimal food safety.
+                        </p>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-4">Our Mission</h3>
+                        <p class="text-gray-700 leading-relaxed">
+                            To provide an efficient, accurate, and easy-to-use sterilization system to improve food safety in various institutions, especially in school and catering environments.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="fade-in-up">
+                    <div class="space-y-6">
+                        <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-blue-600">
+                            <div class="flex items-start">
+                                <div class="bg-blue-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-lightbulb text-blue-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-900 mb-2">UV-C Technology</h4>
+                                    <p class="text-gray-600">Uses UV-C rays with wavelengths of 200-280 nm proven effective in killing bacteria and viruses.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-green-600">
+                            <div class="flex items-start">
+                                <div class="bg-green-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-robot text-green-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-900 mb-2">Artificial Intelligence</h4>
+                                    <p class="text-gray-600">AI with 89% accuracy for food classification and optimal sterilization time recommendations.</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-purple-600">
+                            <div class="flex items-start">
+                                <div class="bg-purple-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-wifi text-purple-600 text-2xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-900 mb-2">IoT Integration</h4>
+                                    <p class="text-gray-600">Real-time monitoring through IoT integration to ensure sterilization processes run optimally.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Fitur Section -->
+    <section id="fitur" class="py-20 bg-gradient-to-br from-blue-50 to-white">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 fade-in-up">
+                <h2 class="text-4xl sm:text-5xl font-bold text-gray-900 mb-4">
+                    Key <span class="gradient-text">Features</span>
+                </h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Advanced technology designed to deliver the best results
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg feature-card fade-in-up">
+                    <div class="bg-gradient-to-br from-blue-500 to-blue-600 w-16 h-16 rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-camera text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Smart AI Scan</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Automatically identify food types using AI technology with high accuracy to determine optimal sterilization time.
+                    </p>
+                </div>
+                
+                <!-- Feature 2 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg feature-card fade-in-up">
+                    <div class="bg-gradient-to-br from-green-500 to-green-600 w-16 h-16 rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-shield-alt text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">UV-C Sterilization</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        UV-C technology with wavelengths of 200-280 nm that effectively kills bacteria, viruses, and harmful microorganisms.
+                    </p>
+                </div>
+                
+                <!-- Feature 3 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg feature-card fade-in-up">
+                    <div class="bg-gradient-to-br from-purple-500 to-purple-600 w-16 h-16 rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-chart-line text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Monitoring Real-time</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Monitor sterilization processes in real-time through an intuitive dashboard with temperature, duration, and bacteria reduction rate data.
+                    </p>
+                </div>
+                
+                <!-- Feature 4 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg feature-card fade-in-up">
+                    <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 w-16 h-16 rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-history text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Complete History</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Save and manage history of all sterilization processes with complete details for quality control and audit.
+                    </p>
+                </div>
+                
+                <!-- Feature 5 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg feature-card fade-in-up">
+                    <div class="bg-gradient-to-br from-red-500 to-red-600 w-16 h-16 rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-sliders-h text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Flexible Control</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Automatic mode based on AI recommendations or manual control for adjustments according to needs.
+                    </p>
+                </div>
+                
+                <!-- Feature 6 -->
+                <div class="bg-white rounded-2xl p-8 shadow-lg feature-card fade-in-up">
+                    <div class="bg-gradient-to-br from-indigo-500 to-indigo-600 w-16 h-16 rounded-xl flex items-center justify-center mb-6">
+                        <i class="fas fa-mobile-alt text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">Mobile Access</h3>
+                    <p class="text-gray-600 leading-relaxed">
+                        Responsive interface accessible through smartphones and tablets for ease of use anywhere.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Keunggulan Section -->
+    <section id="keunggulan" class="py-20 bg-white">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 fade-in-up">
+                <h2 class="text-4xl sm:text-5xl font-bold text-gray-900 mb-4">
+                    Why Choose <span class="gradient-text">PURIVA</span>?
+                </h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    The best solution for food safety with the latest technology
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div class="fade-in-up">
+                    <img src="image/produk.jpeg" alt="PURIVA Product" class="w-full rounded-2xl shadow-2xl object-cover">
+                </div>
+                
+                <div class="space-y-6 fade-in-up">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <div class="bg-blue-100 p-3 rounded-lg">
+                                <i class="fas fa-check-circle text-blue-600 text-2xl"></i>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-xl font-bold text-gray-900 mb-2">High Effectiveness</h3>
+                            <p class="text-gray-600">Up to 94% bacteria reduction in less than 20 minutes, ensuring optimal food safety.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <div class="bg-green-100 p-3 rounded-lg">
+                                <i class="fas fa-check-circle text-green-600 text-2xl"></i>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-xl font-bold text-gray-900 mb-2">Leading AI Accuracy</h3>
+                            <p class="text-gray-600">Food classification with 89% accuracy using advanced AI technology for precise time recommendations.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <div class="bg-purple-100 p-3 rounded-lg">
+                                <i class="fas fa-check-circle text-purple-600 text-2xl"></i>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-xl font-bold text-gray-900 mb-2">Human-Centered Design</h3>
+                            <p class="text-gray-600">Intuitive and easy-to-use interface, specifically designed to help operators use the system easily.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <div class="bg-yellow-100 p-3 rounded-lg">
+                                <i class="fas fa-check-circle text-yellow-600 text-2xl"></i>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-xl font-bold text-gray-900 mb-2">Integrasi IoT</h3>
+                            <p class="text-gray-600">Real-time monitoring through IoT connection to ensure processes run optimally and can be accessed from anywhere.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0">
+                            <div class="bg-red-100 p-3 rounded-lg">
+                                <i class="fas fa-check-circle text-red-600 text-2xl"></i>
+                            </div>
+                        </div>
+                        <div class="ml-4">
+                            <h3 class="text-xl font-bold text-gray-900 mb-2">Environmentally Friendly</h3>
+                            <p class="text-gray-600">Does not use harmful chemicals, only uses safe and environmentally friendly UV-C rays.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Statistik Section -->
+    <section class="py-20 bg-gradient-to-br from-blue-600 to-blue-800 text-white">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 fade-in-up">
+                <h2 class="text-4xl sm:text-5xl font-bold mb-4">Statistics & <span class="text-blue-200">Achievements</span></h2>
+                <p class="text-xl text-blue-100 max-w-3xl mx-auto">
+                    Numbers that prove PURIVA's quality and effectiveness
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <div class="text-center fade-in-up">
+                    <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 mb-4">
+                        <i class="fas fa-percentage text-4xl mb-4 text-blue-200"></i>
+                        <div class="text-5xl font-bold mb-2 count-up" data-target="94">0</div>
+                        <div class="text-2xl mb-1">%</div>
+                        <p class="text-blue-100 text-sm">Bacteria Reduction</p>
+                    </div>
+                </div>
+                
+                <div class="text-center fade-in-up">
+                    <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 mb-4">
+                        <i class="fas fa-brain text-4xl mb-4 text-blue-200"></i>
+                        <div class="text-5xl font-bold mb-2 count-up" data-target="89">0</div>
+                        <div class="text-2xl mb-1">%</div>
+                        <p class="text-blue-100 text-sm">AI Accuracy</p>
+                    </div>
+                </div>
+                
+                <div class="text-center fade-in-up">
+                    <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 mb-4">
+                        <i class="fas fa-clock text-4xl mb-4 text-blue-200"></i>
+                        <div class="text-5xl font-bold mb-2 count-up" data-target="20">0</div>
+                        <div class="text-2xl mb-1">min</div>
+                        <p class="text-blue-100 text-sm">Optimal Time</p>
+                    </div>
+                </div>
+                
+                <div class="text-center fade-in-up">
+                    <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 mb-4">
+                        <i class="fas fa-users text-4xl mb-4 text-blue-200"></i>
+                        <div class="text-5xl font-bold mb-2 count-up" data-target="100">0</div>
+                        <div class="text-2xl mb-1">+</div>
+                        <p class="text-blue-100 text-sm">Satisfied Users</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kontak Section -->
+    <section id="kontak" class="py-20 bg-white">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 fade-in-up">
+                <h2 class="text-4xl sm:text-5xl font-bold text-gray-900 mb-4">
+                    Contact <span class="gradient-text">Us</span>
+                </h2>
+                <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                    Let's discuss how PURIVA can help improve food safety in your institution
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Contact Info -->
+                <div class="fade-in-up">
+                    <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl p-8 shadow-lg">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-6">Contact Information</h3>
+                        
+                        <div class="space-y-6">
+                            <div class="flex items-start">
+                                <div class="bg-blue-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-building text-blue-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-900 mb-1">Institution</h4>
+                                    <p class="text-gray-600">SMAN 6 Yogyakarta</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="bg-green-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-map-marker-alt text-green-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-900 mb-1">Location</h4>
+                                    <p class="text-gray-600">MBG Kitchen SMAN 6 Yogyakarta</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="bg-purple-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-envelope text-purple-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-900 mb-1">Email</h4>
+                                    <p class="text-gray-600">operator@smansix-yogya.sch.id</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-start">
+                                <div class="bg-yellow-100 p-3 rounded-lg mr-4">
+                                    <i class="fas fa-users text-yellow-600 text-xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Contact Form -->
+                <div class="fade-in-up">
+                    <div class="bg-white rounded-2xl p-8 shadow-lg border border-gray-200">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-6">Send Message</h3>
+                        <form class="space-y-6">
+                            <div>
+                                <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Name</label>
+                                <input type="text" id="name" name="name" required
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition">
+                            </div>
+                            
+                            <div>
+                                <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                <input type="email" id="email" name="email" required
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition">
+                            </div>
+                            
+                            <div>
+                                <label for="subject" class="block text-sm font-medium text-gray-700 mb-2">Subject</label>
+                                <input type="text" id="subject" name="subject" required
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition">
+                            </div>
+                            
+                            <div>
+                                <label for="message" class="block text-sm font-medium text-gray-700 mb-2">Message</label>
+                                <textarea id="message" name="message" rows="5" required
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition resize-none"></textarea>
+                            </div>
+                            
+                            <button type="submit"
+                                class="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-4 rounded-lg font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300">
+                                <i class="fas fa-paper-plane mr-2"></i>Send Message
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                <div>
+                    <div class="flex items-center space-x-3 mb-4">
+                        <img src="image/logo.png" alt="PURIVA Logo" class="h-10 w-10 object-contain">
+                        <h3 class="text-xl font-bold">PURIVA</h3>
+                    </div>
+                    <p class="text-gray-400 mb-4">
+                        UV-C & AI Sterilization System for optimal food safety.
+                    </p>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-facebook text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-twitter text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-instagram text-xl"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-blue-400 transition-colors">
+                            <i class="fab fa-linkedin text-xl"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-4">Quick Links</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#beranda" class="text-gray-400 hover:text-white transition-colors">Home</a></li>
+                        <li><a href="#tentang" class="text-gray-400 hover:text-white transition-colors">About Us</a></li>
+                        <li><a href="#fitur" class="text-gray-400 hover:text-white transition-colors">Features</a></li>
+                        <li><a href="#keunggulan" class="text-gray-400 hover:text-white transition-colors">Advantages</a></li>
+                        <li><a href="#kontak" class="text-gray-400 hover:text-white transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="text-lg font-bold mb-4">Information</h4>
+                    <ul class="space-y-2">
+                        <li class="text-gray-400">SMAN 6 Yogyakarta</li>
+                        <li class="text-gray-400">MBG Kitchen</li>
+                        <li class="text-gray-400">operator@smansix-yogya.sch.id</li>
+                        <li class="text-gray-400">Evolto Technology</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 pt-8 text-center">
+                <p class="text-gray-400">
+                    &copy; 2025 PURIVA. All rights reserved. | SMAN 6 Yogyakarta
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        if (mobileMenuBtn && mobileMenu) {
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+        
+        // Close mobile menu when clicking on a link
+        const mobileMenuLinks = mobileMenu.querySelectorAll('a');
+        mobileMenuLinks.forEach(link => {
+            link.addEventListener('click', () => {
+                mobileMenu.classList.add('hidden');
+            });
+        });
+        
+        // Navbar scroll effect
+        const navbar = document.getElementById('navbar');
+        let lastScroll = 0;
+        
+        window.addEventListener('scroll', () => {
+            const currentScroll = window.pageYOffset;
+            
+            if (currentScroll > 100) {
+                navbar.classList.add('shadow-lg');
+            } else {
+                navbar.classList.remove('shadow-lg');
+            }
+            
+            lastScroll = currentScroll;
+        });
+        
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    const offsetTop = target.offsetTop - 80;
+                    window.scrollTo({
+                        top: offsetTop,
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+        
+        // Count up animation
+        const observerOptions = {
+            threshold: 0.5,
+            rootMargin: '0px'
+        };
+        
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const target = entry.target;
+                    const targetValue = parseInt(target.getAttribute('data-target'));
+                    const duration = 2000;
+                    const increment = targetValue / (duration / 16);
+                    let current = 0;
+                    
+                    const updateCount = () => {
+                        current += increment;
+                        if (current < targetValue) {
+                            target.textContent = Math.floor(current);
+                            requestAnimationFrame(updateCount);
+                        } else {
+                            target.textContent = targetValue;
+                        }
+                    };
+                    
+                    updateCount();
+                    observer.unobserve(target);
+                }
+            });
+        }, observerOptions);
+        
+        document.querySelectorAll('.count-up').forEach(el => {
+            observer.observe(el);
+        });
+        
+        // Form submission
+        const contactForm = document.querySelector('form');
+        if (contactForm) {
+            contactForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                alert('Thank you! Your message has been sent. We will contact you soon.');
+                contactForm.reset();
+            });
+        }
+        
+        // Fade in on scroll
+        const fadeElements = document.querySelectorAll('.fade-in-up');
+        const fadeObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, {
+            threshold: 0.1
+        });
+        
+        fadeElements.forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(30px)';
+            el.style.transition = 'opacity 0.8s ease-out, transform 0.8s ease-out';
+            fadeObserver.observe(el);
+        });
+    </script>
+</body>
+</html>
+

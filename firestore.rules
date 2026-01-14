@@ -1,0 +1,188 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function untuk cek apakah user sudah login
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function untuk cek apakah user adalah pemilik data
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Helper function untuk validasi email
+    function isValidEmail(email) {
+      return email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+    
+    // Helper function untuk validasi timestamp
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+    
+    // Collection: users - Data profil user
+    match /users/{userId} {
+      // User hanya bisa read data mereka sendiri
+      allow read: if isOwner(userId);
+      
+      // Semua user yang terautentikasi bisa create document di collection users
+      // Ini penting untuk pertama kali login (user belum ada di Firestore)
+      // Hanya bisa create dengan userId mereka sendiri (userId harus sama dengan auth.uid)
+      allow create: if isAuthenticated()
+        && request.auth.uid == userId
+        && request.resource.data.email is string
+        && request.resource.data.displayName is string
+        && isValidEmail(request.resource.data.email);
+        // Field lain seperti photoURL, provider, createdAt, updatedAt boleh ada atau tidak
+        // createdAt dan updatedAt akan di-set oleh serverTimestamp() jika tidak ada
+      
+      // User hanya bisa update data mereka sendiri
+      // Tidak boleh mengubah createdAt, tapi boleh update field lainnya
+      allow update: if isOwner(userId)
+        && request.resource.data.email is string
+        && request.resource.data.displayName is string
+        && isValidEmail(request.resource.data.email)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']));
+        // Boleh update field lain seperti photoURL, provider, updatedAt
+      
+      // User tidak bisa delete data mereka sendiri
+      allow delete: if false;
+    }
+    
+    // Collection: scans - Hasil scan makanan
+    match /scans/{scanId} {
+      // User hanya bisa read scan mereka sendiri
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      
+      // User hanya bisa create scan dengan userId mereka sendiri
+      allow create: if isAuthenticated()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(['userId', 'foods', 'accuracy', 'recommendedTime', 'scanTime'])
+        && request.resource.data.foods is list
+        && request.resource.data.foods.size() > 0
+        && request.resource.data.accuracy is int
+        && request.resource.data.accuracy >= 0
+        && request.resource.data.accuracy <= 100
+        && request.resource.data.recommendedTime is int
+        && request.resource.data.recommendedTime > 0
+        && request.resource.data.recommendedTime <= 60
+        && isValidTimestamp(request.resource.data.scanTime);
+        // createdAt dan updatedAt opsional (akan di-set oleh serverTimestamp)
+      
+      // User hanya bisa update scan mereka sendiri (untuk menambahkan notes, dll)
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['userId', 'scanTime', 'createdAt']))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['accuracy']) || (request.resource.data.accuracy is int && request.resource.data.accuracy >= 0 && request.resource.data.accuracy <= 100));
+      
+      // User bisa delete scan mereka sendiri
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    
+    // Collection: scans - Subcollection dari users untuk hasil scan per user
+    match /users/{userId}/scans/{scanId} {
+      // User hanya bisa read scan mereka sendiri
+      allow read: if isOwner(userId);
+      
+      // User hanya bisa create scan dengan userId mereka sendiri
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['name', 'recommendedTime'])
+        && request.resource.data.name is string
+        && request.resource.data.recommendedTime is int
+        && request.resource.data.recommendedTime > 0
+        && request.resource.data.recommendedTime <= 60;
+        // Field lain seperti detectedFoods, scanTime, source, isRealData, createdAt, scanBatchId, status, reduction, completedAt, batchId opsional
+        // accuracy opsional (bisa 0 atau tidak ada)
+      
+      // User bisa update scan mereka sendiri (untuk update status, reduction, batchId, completedAt)
+      // User bisa update scan mereka sendiri
+      // Boleh update: status, reduction, batchId, completedAt, updatedAt, accuracy
+      // Tidak boleh update: createdAt, userId
+      allow update: if isOwner(userId)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'userId']))
+        && (request.resource.data.status == null || request.resource.data.status is string)
+        && (request.resource.data.reduction == null || (request.resource.data.reduction is int && request.resource.data.reduction >= 0 && request.resource.data.reduction <= 100))
+        && (request.resource.data.accuracy == null || (request.resource.data.accuracy is int && request.resource.data.accuracy >= 0 && request.resource.data.accuracy <= 100))
+        && (request.resource.data.batchId == null || request.resource.data.batchId is string)
+        && (request.resource.data.completedAt == null || request.resource.data.completedAt is timestamp)
+        && (request.resource.data.updatedAt == null || request.resource.data.updatedAt is timestamp);
+      
+      // User bisa delete scan mereka sendiri
+      allow delete: if isOwner(userId);
+    }
+    
+    // Collection: history - Riwayat scan (subcollection dari users)
+    match /users/{userId}/history/{historyId} {
+      // User hanya bisa read history mereka sendiri
+      allow read: if isOwner(userId);
+      
+      // User hanya bisa create history dengan userId mereka sendiri
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['scanId', 'timestamp'])
+        && request.resource.data.scanId is string
+        && isValidTimestamp(request.resource.data.timestamp);
+        // createdAt opsional (akan di-set oleh serverTimestamp)
+      
+      // User bisa update history mereka sendiri
+      allow update: if isOwner(userId)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt']));
+      
+      // User bisa delete history mereka sendiri
+      allow delete: if isOwner(userId);
+    }
+    
+    // Collection: batches - Batch sterilisasi per hari (subcollection dari users)
+    match /users/{userId}/batches/{batchId} {
+      // User hanya bisa read batch mereka sendiri
+      allow read: if isOwner(userId);
+      
+      // User hanya bisa create batch dengan userId mereka sendiri
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasAll(['batchId', 'name', 'duration', 'reduction', 'status'])
+        && request.resource.data.batchId is string
+        && request.resource.data.name is string
+        && request.resource.data.duration is int
+        && request.resource.data.duration > 0
+        && request.resource.data.duration <= 60
+        && request.resource.data.reduction is int
+        && request.resource.data.reduction >= 0
+        && request.resource.data.reduction <= 100
+        && request.resource.data.status is string
+        && request.resource.data.userId == userId;
+        // Field lain seperti menus, logs, notes, date, time, accuracy, createdAt opsional
+      
+      // User bisa update batch mereka sendiri
+      allow update: if isOwner(userId)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['createdAt', 'userId', 'batchId']));
+      
+      // User bisa delete batch mereka sendiri
+      allow delete: if isOwner(userId);
+    }
+    
+    // Collection: devices - Data perangkat UV-C (opsional, jika ada)
+    match /devices/{deviceId} {
+      // Semua user terautentikasi bisa read device info
+      allow read: if isAuthenticated();
+      
+      // Hanya admin yang bisa create/update/delete devices
+      // Untuk sekarang, kita set hanya user tertentu yang bisa (bisa diganti dengan custom claims)
+      allow write: if false; // Disable untuk sementara, bisa diaktifkan jika diperlukan
+    }
+    
+    // Collection: settings - Pengaturan aplikasi (opsional)
+    match /settings/{settingId} {
+      // Semua user terautentikasi bisa read settings
+      allow read: if isAuthenticated();
+      
+      // User hanya bisa update settings mereka sendiri
+      allow write: if isAuthenticated() && settingId == request.auth.uid;
+    }
+    
+    // Default: Deny semua akses lainnya
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+

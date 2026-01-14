@@ -1,0 +1,49 @@
+{
+  "rules": {
+    "sensor": {
+      ".read": true,
+      ".write": true,
+      "mq8": {
+        ".read": true,
+        ".write": true
+      },
+      "mq6": {
+        ".read": true,
+        ".write": true
+      },
+      "mq3": {
+        ".read": true,
+        ".write": true
+      },
+      "dht": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "relay1": {
+      ".read": true,
+      ".write": true,
+      "state": {
+        ".read": true,
+        ".write": true
+      },
+      "name": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "relay3": {
+      ".read": true,
+      ".write": true,
+      "state": {
+        ".read": true,
+        ".write": true
+      },
+      "name": {
+        ".read": true,
+        ".write": false
+      }
+    }
+  }
+}
+

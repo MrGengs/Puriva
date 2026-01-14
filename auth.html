@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin-allow-popups">
+    <title>PURIVA - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/png" href="image/logo.png">
+    
+    <!-- Firebase SDK -->
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+        import { firebaseConfig } from "./js/config-firebase.js";
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        
+        // Initialize Firestore dengan error handling
+        let db;
+        try {
+            db = getFirestore(app);
+            // Export ke window untuk digunakan di halaman lain
+            window.firebaseDb = db;
+            console.log('✅ [Firestore] Firestore initialized successfully');
+        } catch (error) {
+            console.error('❌ [Firestore] Failed to initialize Firestore:', error);
+            console.error('⚠️ [Firestore] Make sure Firestore is enabled in Firebase Console!');
+            console.error('⚠️ [Firestore] Go to Firebase Console > Firestore Database > Create database');
+        }
+
+        // Fungsi untuk menyimpan/update user data ke Firestore
+        async function saveUserToFirestore(user, additionalData = {}) {
+            try {
+                console.log('🔄 [Firestore] ========== START SAVE PROCESS ==========');
+                console.log('🔄 [Firestore] Starting save process...', { uid: user?.uid, email: user?.email });
+                
+                // Pastikan db sudah terinisialisasi
+                if (!db) {
+                    console.error('❌ [Firestore] Database not initialized');
+                    console.error('⚠️ [Firestore] Firestore mungkin belum diaktifkan di Firebase Console');
+                    console.error('⚠️ [Firestore] Langkah: Firebase Console > Firestore Database > Create database');
+                    return false;
+                }
+                console.log('✅ [Firestore] Database initialized');
+                
+                // Pastikan user sudah terautentikasi
+                if (!auth.currentUser) {
+                    console.error('❌ [Firestore] User not authenticated');
+                    console.error('⚠️ [Firestore] Make sure user is logged in with Firebase Authentication');
+                    return false;
+                }
+                console.log('✅ [Firestore] User authenticated:', auth.currentUser.uid);
+
+                if (!user || !user.uid) {
+                    console.error('❌ [Firestore] Invalid user object:', user);
+                    return false;
+                }
+
+                const userRef = doc(db, 'users', user.uid);
+                console.log('📝 [Firestore] User reference created:', user.uid);
+                
+                // Cek apakah user sudah ada
+                console.log('🔍 [Firestore] Checking if user exists...');
+                const userSnap = await getDoc(userRef);
+                const userExists = userSnap.exists();
+                console.log('📊 [Firestore] User exists:', userExists);
+                
+                // Prepare user data
+                const userData = {
+                    email: user.email || '',
+                    displayName: user.displayName || additionalData.displayName || 'Operator MBG',
+                    photoURL: user.photoURL || additionalData.photoURL || null,
+                    provider: additionalData.provider || (user.providerData && user.providerData[0]?.providerId) || 'email',
+                    updatedAt: serverTimestamp()
+                };
+
+                // Validasi data sebelum menyimpan
+                if (!userData.email) {
+                    console.error('❌ [Firestore] Email is required');
+                    return false;
+                }
+
+                console.log('💾 [Firestore] Preparing to save data:', userData);
+
+                if (!userExists) {
+                    // User baru, tambahkan createdAt
+                    userData.createdAt = serverTimestamp();
+                    console.log('🆕 [Firestore] Creating new user document...');
+                    await setDoc(userRef, userData);
+                    console.log('✅ [Firestore] User data CREATED successfully');
+                } else {
+                    // User sudah ada, update data (merge untuk tidak overwrite field yang tidak diupdate)
+                    console.log('🔄 [Firestore] Updating existing user document...');
+                    await setDoc(userRef, userData, { merge: true });
+                    console.log('✅ [Firestore] User data UPDATED successfully');
+                }
+                
+                // Tunggu sebentar untuk memastikan write selesai
+                console.log('⏳ [Firestore] Waiting for write to complete...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Verifikasi data tersimpan dengan retry logic
+                console.log('🔍 [Firestore] Verifying data was saved...');
+                let verifySnap = await getDoc(userRef);
+                let retryCount = 0;
+                const maxRetries = 3;
+                
+                while (!verifySnap.exists() && retryCount < maxRetries) {
+                    retryCount++;
+                    console.log(`🔄 [Firestore] Retry verification ${retryCount}/${maxRetries}...`);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    verifySnap = await getDoc(userRef);
+                }
+                
+                if (verifySnap.exists()) {
+                    const savedData = verifySnap.data();
+                    console.log('✅ [Firestore] VERIFIED: User data exists in Firestore');
+                    console.log('📋 [Firestore] Saved data:', {
+                        uid: user.uid,
+                        email: savedData.email,
+                        displayName: savedData.displayName,
+                        provider: savedData.provider,
+                        hasPhotoURL: !!savedData.photoURL,
+                        createdAt: savedData.createdAt ? 'exists' : 'missing',
+                        updatedAt: savedData.updatedAt ? 'exists' : 'missing'
+                    });
+                    console.log('✅ [Firestore] ========== SAVE SUCCESS ==========');
+                    return true;
+                } else {
+                    console.error('❌ [Firestore] ERROR: User data not found after save (after retries)');
+                    console.error('❌ [Firestore] This might be a permission issue. Check Firestore rules!');
+                    console.error('❌ [Firestore] Make sure:');
+                    console.error('   1. Firestore Database is enabled in Firebase Console');
+                    console.error('   2. Firestore Rules are deployed correctly');
+                    console.error('   3. User has permission to write to /users/{userId}');
+                    return false;
+                }
+                
+            } catch (error) {
+                console.error('❌ [Firestore] ========== SAVE ERROR ==========');
+                console.error('❌ [Firestore] ERROR saving user to Firestore');
+                console.error('❌ [Firestore] Error code:', error.code);
+                console.error('❌ [Firestore] Error message:', error.message);
+                console.error('❌ [Firestore] Error name:', error.name);
+                console.error('❌ [Firestore] Full error:', error);
+                
+                // Cek apakah error karena permission (rules)
+                if (error.code === 'permission-denied' || error.code === 'permission-denied') {
+                    console.error('⚠️ [Firestore] PERMISSION DENIED!');
+                    console.error('⚠️ [Firestore] Check Firestore security rules!');
+                    console.error('⚠️ [Firestore] Make sure rules allow user to write to /users/{userId}');
+                    console.error('⚠️ [Firestore] Rules harus di-deploy di Firebase Console!');
+                    console.error('⚠️ [Firestore] Langkah: Firebase Console > Firestore Database > Rules > Publish');
+                } else if (error.code === 'failed-precondition') {
+                    console.error('⚠️ [Firestore] FAILED PRECONDITION!');
+                    console.error('⚠️ [Firestore] Firestore mungkin belum diaktifkan!');
+                    console.error('⚠️ [Firestore] Langkah: Firebase Console > Firestore Database > Create database');
+                } else if (error.code === 'unavailable') {
+                    console.error('⚠️ [Firestore] UNAVAILABLE!');
+                    console.error('⚠️ [Firestore] Firestore service tidak tersedia');
+                    console.error('⚠️ [Firestore] Cek koneksi internet atau status Firebase');
+                }
+                
+                console.error('❌ [Firestore] ========== END ERROR ==========');
+                // Jangan throw error, biarkan login tetap berhasil meskipun Firestore gagal
+                return false;
+            }
+        }
+
+        // Cek apakah user sudah login (hanya di auth.html)
+        // Jangan redirect otomatis karena bisa menyebabkan loop
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                // User sudah login, tapi jangan redirect otomatis
+                // Biarkan user tetap di halaman login jika mereka sengaja membuka auth.html
+                console.log('✅ [Auth] User already logged in:', user.uid);
+                // Hanya redirect jika user baru saja login (bukan saat page load)
+                // Redirect akan dilakukan oleh handler login/register
+            }
+        });
+
+        // Setup Google Auth Provider
+        const googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({
+            prompt: 'select_account'
+        });
+
+        // Export untuk digunakan di script lain
+        window.firebaseAuth = auth;
+        window.firebaseDb = db;
+        window.firebaseApp = app;
+        window.signInWithEmailAndPassword = signInWithEmailAndPassword;
+        window.createUserWithEmailAndPassword = createUserWithEmailAndPassword;
+        window.sendPasswordResetEmail = sendPasswordResetEmail;
+        window.signInWithPopup = signInWithPopup;
+        window.googleProvider = googleProvider;
+        window.saveUserToFirestore = saveUserToFirestore;
+        
+        // Fungsi test untuk memastikan Firestore bisa diakses
+        window.testFirestore = async function() {
+            try {
+                console.log('🧪 [Test] Testing Firestore connection...');
+                if (!db) {
+                    console.error('❌ [Test] Database not initialized');
+                    return false;
+                }
+                
+                if (!auth.currentUser) {
+                    console.error('❌ [Test] No user logged in');
+                    return false;
+                }
+                
+                const testRef = doc(db, 'test', 'connection');
+                await setDoc(testRef, { 
+                    test: true, 
+                    timestamp: serverTimestamp(),
+                    userId: auth.currentUser.uid
+                });
+                console.log('✅ [Test] Firestore write successful');
+                
+                const testSnap = await getDoc(testRef);
+                if (testSnap.exists()) {
+                    console.log('✅ [Test] Firestore read successful');
+                    await setDoc(testRef, { test: false }, { merge: true }); // Cleanup
+                    return true;
+                }
+                return false;
+            } catch (error) {
+                console.error('❌ [Test] Firestore test failed:', error);
+                return false;
+            }
+        };
+        
+        // Test Firestore connection saat inisialisasi
+        console.log('🔧 [Firestore] Initialized:', {
+            db: !!db,
+            auth: !!auth,
+            app: !!app,
+            saveFunction: typeof saveUserToFirestore,
+            testFunction: typeof window.testFirestore
+        });
+    </script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-blue-100 min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+        <!-- Logo & Header -->
+        <div class="text-center mb-8">
+            <div class="inline-block bg-white p-4 rounded-full shadow-lg mb-4">
+                <i class="fas fa-utensils text-blue-600 text-4xl"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">PURIVA</h1>
+            <p class="text-gray-600">UV-C & AI Sterilization System</p>
+                </div>
+
+        <!-- Login/Register Card -->
+        <div class="bg-white rounded-2xl shadow-xl p-8">
+            <h2 id="form-title" class="text-2xl font-bold text-gray-800 mb-6 text-center">Sign In to Account</h2>
+            
+            <!-- Error Message -->
+            <div id="error-message" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    <span id="error-text"></span>
+                </div>
+            </div>
+
+            <!-- Success Message -->
+            <div id="success-message" class="hidden bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-4">
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    <span id="success-text"></span>
+            </div>
+        </div>
+
+            <!-- Login Form -->
+            <form id="login-form" class="space-y-5">
+                <!-- Email Input -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-envelope mr-2 text-blue-600"></i>Email
+                    </label>
+                    <input 
+                        type="email" 
+                        id="email" 
+                        name="email" 
+                        required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                        placeholder="nama@example.com"
+                        autocomplete="email"
+                    >
+                        </div>
+
+                <!-- Password Input -->
+                        <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-lock mr-2 text-blue-600"></i>Password
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition pr-12"
+                            placeholder="Enter password"
+                            autocomplete="current-password"
+                        >
+                        <button 
+                            type="button" 
+                            id="toggle-password"
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                            aria-label="Toggle password visibility"
+                        >
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        </div>
+                    </div>
+                
+                <!-- Remember Me & Forgot Password -->
+                <div class="flex items-center justify-between">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="remember-me" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="ml-2 text-sm text-gray-600">Remember me</span>
+                    </label>
+                    <a href="#" id="forgot-password" class="text-sm text-blue-600 hover:text-blue-800">Forgot password?</a>
+                    </div>
+
+                <!-- Login Button -->
+                <button 
+                    type="submit" 
+                    id="login-btn"
+                    class="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-lg font-medium shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition duration-200 flex items-center justify-center"
+                >
+                    <span id="login-btn-text">Sign In</span>
+                    <i class="fas fa-spinner fa-spin ml-2 hidden" id="login-spinner"></i>
+                </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="my-6 flex items-center">
+                <div class="flex-1 border-t border-gray-300"></div>
+                <span class="px-4 text-sm text-gray-500">atau</span>
+                <div class="flex-1 border-t border-gray-300"></div>
+                </div>
+                
+            <!-- Google Login Button -->
+            <button 
+                type="button" 
+                id="google-login-btn"
+                class="w-full bg-white border-2 border-gray-300 text-gray-700 py-3 pb-4 rounded-lg font-medium shadow-md hover:shadow-lg hover:bg-gray-50 transform hover:scale-[1.02] transition duration-200 flex items-center justify-center mb-6"
+            >
+                <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                </svg>
+                <span id="google-login-btn-text">Sign in with Google</span>
+                <i class="fas fa-spinner fa-spin ml-2 hidden" id="google-login-spinner"></i>
+            </button>
+
+            <!-- Register Form (Hidden by default) -->
+            <form id="register-form" class="space-y-5 hidden">
+                <!-- Name Input -->
+                    <div>
+                    <label for="register-name" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-user mr-2 text-blue-600"></i>Full Name
+                    </label>
+                    <input 
+                        type="text" 
+                        id="register-name" 
+                        name="name" 
+                        required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                        placeholder="Your full name"
+                        autocomplete="name"
+                    >
+                    </div>
+
+                <!-- Email Input -->
+                    <div>
+                    <label for="register-email" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-envelope mr-2 text-blue-600"></i>Email
+                    </label>
+                    <input 
+                        type="email" 
+                        id="register-email" 
+                        name="email" 
+                        required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                        placeholder="nama@example.com"
+                        autocomplete="email"
+                    >
+                    </div>
+
+                <!-- Password Input -->
+                    <div>
+                    <label for="register-password" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-lock mr-2 text-blue-600"></i>Password
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="register-password" 
+                            name="password" 
+                            required
+                            minlength="6"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition pr-12"
+                            placeholder="Minimal 6 karakter"
+                            autocomplete="new-password"
+                        >
+                        <button 
+                            type="button" 
+                            id="toggle-register-password"
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                            aria-label="Toggle password visibility"
+                        >
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">Password minimum 6 characters</p>
+                </div>
+
+                <!-- Confirm Password Input -->
+                <div>
+                    <label for="register-confirm-password" class="block text-sm font-medium text-gray-700 mb-2">
+                        <i class="fas fa-lock mr-2 text-blue-600"></i>Confirm Password
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="password" 
+                            id="register-confirm-password" 
+                            name="confirm-password" 
+                            required
+                            minlength="6"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition pr-12"
+                            placeholder="Repeat password"
+                            autocomplete="new-password"
+                        >
+                        <button 
+                            type="button" 
+                            id="toggle-register-confirm-password"
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700 focus:outline-none"
+                            aria-label="Toggle password visibility"
+                        >
+                            <i class="fas fa-eye"></i>
+                        </button>
+            </div>
+        </div>
+
+                <!-- Register Button -->
+                <button 
+                    type="submit" 
+                    id="register-btn"
+                    class="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-lg font-medium shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition duration-200 flex items-center justify-center"
+                >
+                    <span id="register-btn-text">Register</span>
+                    <i class="fas fa-spinner fa-spin ml-2 hidden" id="register-spinner"></i>
+                </button>
+
+                <!-- Divider -->
+                <div class="my-6 flex items-center">
+                    <div class="flex-1 border-t border-gray-300"></div>
+                    <span class="px-4 text-sm text-gray-500">atau</span>
+                    <div class="flex-1 border-t border-gray-300"></div>
+                </div>
+                
+                <!-- Google Register Button (in register form) -->
+                <button 
+                    type="button" 
+                    id="google-register-btn"
+                    class="w-full bg-white border-2 border-gray-300 text-gray-700 pt-3 pb-4 mb-6 rounded-lg font-medium shadow-md hover:shadow-lg hover:bg-gray-50 transform hover:scale-[1.02] transition duration-200 flex items-center justify-center"
+                >
+                    <svg class="w-5 h-5 mr-3" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    <span id="google-register-btn-text">Register with Google</span>
+                    <i class="fas fa-spinner fa-spin ml-2 hidden" id="google-register-spinner"></i>
+                </button>
+            </form>
+
+            <!-- Register Link -->
+            <div class="text-center" id="register-link-container">
+                <p class="text-sm text-gray-600">
+                    Don't have an account? 
+                    <a href="#" id="register-link" class="text-blue-600 font-medium hover:text-blue-800">Register now</a>
+                </p>
+                </div>
+
+            <!-- Login Link (shown when in register mode) -->
+            <div class="text-center hidden pt-4" id="login-link-container">
+                <p class="text-sm text-gray-600">
+                    Already have an account? 
+                    <a href="#" id="login-link" class="text-blue-600 font-medium hover:text-blue-800">Sign in now</a>
+                </p>
+            </div>
+        </div>
+
+        <!-- Forgot Password Modal -->
+        <div id="forgot-password-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Forgot Password</h2>
+                    <button id="close-forgot-modal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+            </div>
+            
+                <p class="text-gray-600 text-sm mb-6">
+                    Enter your email and we will send you a link to reset your password.
+                </p>
+                
+                <form id="forgot-password-form" class="space-y-5">
+                    <div>
+                        <label for="forgot-email" class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-envelope mr-2 text-blue-600"></i>Email
+                        </label>
+                        <input 
+                            type="email" 
+                            id="forgot-email" 
+                            name="email" 
+                            required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                            placeholder="nama@example.com"
+                            autocomplete="email"
+                        >
+                </div>
+                
+                    <button 
+                        type="submit" 
+                        id="send-reset-btn"
+                        class="w-full bg-gradient-to-r from-blue-600 to-blue-700 text-white py-3 rounded-lg font-medium shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition duration-200 flex items-center justify-center"
+                    >
+                        <span id="send-reset-btn-text">Send Reset Link</span>
+                        <i class="fas fa-spinner fa-spin ml-2 hidden" id="send-reset-spinner"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-6 text-sm text-gray-600">
+            <p>&copy; 2025 PURIVA. All rights reserved.</p>
+            <p class="mt-1">SMAN 6 Yogyakarta</p>
+            </div>
+        </div>
+
+    <script src="js/utils.js"></script>
+    <script>
+        // Toggle password visibility - pastikan hanya satu ikon
+        const togglePassword = document.getElementById('toggle-password');
+        const passwordInput = document.getElementById('password');
+
+        if (togglePassword && passwordInput) {
+            // Pastikan button hanya berisi satu ikon saat pertama kali - hapus semua dan buat baru
+            togglePassword.innerHTML = '<i class="fas fa-eye"></i>';
+            
+            togglePassword.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const currentType = passwordInput.getAttribute('type');
+                const newType = currentType === 'password' ? 'text' : 'password';
+                
+                passwordInput.setAttribute('type', newType);
+                
+                // Hapus semua child elements dan tambahkan hanya satu ikon
+                togglePassword.innerHTML = '';
+                const icon = document.createElement('i');
+                icon.className = newType === 'text' ? 'fas fa-eye-slash' : 'fas fa-eye';
+                togglePassword.appendChild(icon);
+            });
+        }
+
+        // Get all form elements first
+        const loginFormEl = document.getElementById('login-form');
+        const registerFormEl = document.getElementById('register-form');
+        const formTitle = document.getElementById('form-title');
+        const registerLinkContainer = document.getElementById('register-link-container');
+        const loginLinkContainer = document.getElementById('login-link-container');
+        const registerLink = document.getElementById('register-link');
+        const loginLink = document.getElementById('login-link');
+        
+        // Login form handler
+        const loginBtn = document.getElementById('login-btn');
+        const loginBtnText = document.getElementById('login-btn-text');
+        const loginSpinner = document.getElementById('login-spinner');
+        const errorMessage = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
+        const successMessage = document.getElementById('success-message');
+        const successText = document.getElementById('success-text');
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.remove('hidden');
+            successMessage.classList.add('hidden');
+        }
+
+        function showSuccess(message) {
+            successText.textContent = message;
+            successMessage.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+        }
+
+        function hideMessages() {
+            errorMessage.classList.add('hidden');
+            successMessage.classList.add('hidden');
+        }
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                loginBtn.disabled = true;
+                loginBtnText.textContent = 'Processing...';
+                loginSpinner.classList.remove('hidden');
+            } else {
+                loginBtn.disabled = false;
+                loginBtnText.textContent = 'Sign In';
+                loginSpinner.classList.add('hidden');
+            }
+        }
+
+        // Login form handler
+        if (loginFormEl) {
+            loginFormEl.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                hideMessages();
+                setLoading(true);
+
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const rememberMe = document.getElementById('remember-me').checked;
+
+                try {
+                    // Tunggu Firebase Auth siap
+                    if (!window.firebaseAuth) {
+                        await new Promise(resolve => {
+                            const checkAuth = setInterval(() => {
+                                if (window.firebaseAuth) {
+                                    clearInterval(checkAuth);
+                                    resolve();
+                                }
+                            }, 100);
+                        });
+                    }
+
+                    // Login dengan Firebase
+                    const userCredential = await window.signInWithEmailAndPassword(
+                        window.firebaseAuth,
+                        email,
+                        password
+                    );
+
+                    const user = userCredential.user;
+
+                    // Simpan/update user data ke Firestore (WAIT sampai selesai)
+                    console.log('🔄 [Login] Attempting to save user to Firestore...');
+                    console.log('🔄 [Login] User object:', { uid: user.uid, email: user.email, displayName: user.displayName });
+                    
+                    if (window.saveUserToFirestore) {
+                        try {
+                            const firestoreResult = await window.saveUserToFirestore(user, {
+                                displayName: user.displayName || 'Operator MBG',
+                                provider: 'email'
+                            });
+                            
+                            if (firestoreResult) {
+                                console.log('✅ [Login] User data saved to Firestore successfully');
+                                showSuccess('Login successful! Redirecting...');
+                                
+                                // Tunggu 1 detik untuk memastikan data tersimpan, lalu redirect
+                                await new Promise(resolve => setTimeout(resolve, 1000));
+                                window.location.href = 'beranda.html';
+                            } else {
+                                console.error('❌ [Login] Failed to save user data to Firestore');
+                                showError('Login berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                                setLoading(false);
+                                return;
+                            }
+                        } catch (saveError) {
+                            console.error('❌ [Login] Error calling saveUserToFirestore:', saveError);
+                            showError('Login berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                            setLoading(false);
+                            return;
+                        }
+                    } else {
+                        console.error('❌ [Login] saveUserToFirestore function not available');
+                        showError('Sistem belum siap. Silakan refresh halaman dan coba lagi.');
+                        setLoading(false);
+                        return;
+                    }
+
+                } catch (error) {
+                    console.error('Login error:', error);
+                    setLoading(false);
+                    
+                    let errorMsg = 'An error occurred during login.';
+                    
+                    switch(error.code) {
+                        case 'auth/user-not-found':
+                            errorMsg = 'Email not registered.';
+                            break;
+                        case 'auth/wrong-password':
+                            errorMsg = 'Incorrect password.';
+                            break;
+                        case 'auth/invalid-email':
+                            errorMsg = 'Invalid email format.';
+                            break;
+                        case 'auth/user-disabled':
+                            errorMsg = 'This account has been disabled.';
+                            break;
+                        case 'auth/too-many-requests':
+                            errorMsg = 'Too many attempts. Please try again later.';
+                            break;
+                        case 'auth/network-request-failed':
+                            errorMsg = 'Internet connection problem. Please check your connection.';
+                            break;
+                        default:
+                            errorMsg = error.message || 'An error occurred during login.';
+                    }
+                    
+                    showError(errorMsg);
+                }
+            });
+        }
+
+        // Get Google login button and divider elements
+        const googleLoginDivider = document.querySelector('#login-form').nextElementSibling;
+        const googleLoginButton = document.getElementById('google-login-btn');
+
+        // Toggle between Login and Register forms
+        function showLoginForm() {
+            loginFormEl.classList.remove('hidden');
+            registerFormEl.classList.add('hidden');
+            formTitle.textContent = 'Sign In to Account';
+            registerLinkContainer.classList.remove('hidden');
+            loginLinkContainer.classList.add('hidden');
+            // Tampilkan divider dan button Google login
+            if (googleLoginDivider) googleLoginDivider.classList.remove('hidden');
+            if (googleLoginButton) googleLoginButton.classList.remove('hidden');
+            hideMessages();
+        }
+
+        function showRegisterForm() {
+            registerFormEl.classList.remove('hidden');
+            loginFormEl.classList.add('hidden');
+            formTitle.textContent = 'Create New Account';
+            registerLinkContainer.classList.add('hidden');
+            loginLinkContainer.classList.remove('hidden');
+            // Sembunyikan divider dan button Google login
+            if (googleLoginDivider) googleLoginDivider.classList.add('hidden');
+            if (googleLoginButton) googleLoginButton.classList.add('hidden');
+            hideMessages();
+        }
+
+        // Setup toggle between login and register forms
+        if (registerLink) {
+            registerLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Register link clicked');
+                showRegisterForm();
+            });
+        } else {
+            console.error('registerLink not found');
+        }
+
+        if (loginLink) {
+            loginLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                console.log('Login link clicked');
+                showLoginForm();
+            });
+        } else {
+            console.error('loginLink not found');
+        }
+
+        // Toggle password visibility for register form
+        const toggleRegisterPassword = document.getElementById('toggle-register-password');
+        const registerPasswordInput = document.getElementById('register-password');
+        const toggleRegisterConfirmPassword = document.getElementById('toggle-register-confirm-password');
+        const registerConfirmPasswordInput = document.getElementById('register-confirm-password');
+
+        if (toggleRegisterPassword && registerPasswordInput) {
+            // Pastikan button hanya berisi satu ikon saat pertama kali
+            toggleRegisterPassword.innerHTML = '<i class="fas fa-eye"></i>';
+            
+            toggleRegisterPassword.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const currentType = registerPasswordInput.getAttribute('type');
+                const newType = currentType === 'password' ? 'text' : 'password';
+                
+                registerPasswordInput.setAttribute('type', newType);
+                
+                // Hapus semua child elements dan tambahkan hanya satu ikon
+                toggleRegisterPassword.innerHTML = '';
+                const icon = document.createElement('i');
+                icon.className = newType === 'text' ? 'fas fa-eye-slash' : 'fas fa-eye';
+                toggleRegisterPassword.appendChild(icon);
+            });
+        }
+
+        if (toggleRegisterConfirmPassword && registerConfirmPasswordInput) {
+            // Pastikan button hanya berisi satu ikon saat pertama kali
+            toggleRegisterConfirmPassword.innerHTML = '<i class="fas fa-eye"></i>';
+            
+            toggleRegisterConfirmPassword.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const currentType = registerConfirmPasswordInput.getAttribute('type');
+                const newType = currentType === 'password' ? 'text' : 'password';
+                
+                registerConfirmPasswordInput.setAttribute('type', newType);
+                
+                // Hapus semua child elements dan tambahkan hanya satu ikon
+                toggleRegisterConfirmPassword.innerHTML = '';
+                const icon = document.createElement('i');
+                icon.className = newType === 'text' ? 'fas fa-eye-slash' : 'fas fa-eye';
+                toggleRegisterConfirmPassword.appendChild(icon);
+            });
+        }
+
+        // Register form handler
+        const registerBtn = document.getElementById('register-btn');
+        const registerBtnText = document.getElementById('register-btn-text');
+        const registerSpinner = document.getElementById('register-spinner');
+
+        function setRegisterLoading(isLoading) {
+            if (isLoading) {
+                registerBtn.disabled = true;
+                registerBtnText.textContent = 'Registering...';
+                registerSpinner.classList.remove('hidden');
+            } else {
+                registerBtn.disabled = false;
+                registerBtnText.textContent = 'Register';
+                registerSpinner.classList.add('hidden');
+            }
+        }
+
+        if (registerFormEl) {
+            registerFormEl.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                hideMessages();
+                setRegisterLoading(true);
+
+                const name = document.getElementById('register-name').value;
+                const email = document.getElementById('register-email').value;
+                const password = document.getElementById('register-password').value;
+                const confirmPassword = document.getElementById('register-confirm-password').value;
+
+                // Validasi password
+                if (password.length < 6) {
+                    setRegisterLoading(false);
+                    showError('Password minimum 6 characters.');
+                    return;
+                }
+
+                if (password !== confirmPassword) {
+                    setRegisterLoading(false);
+                    showError('Password and confirm password do not match.');
+                    return;
+                }
+
+                try {
+                    // Tunggu Firebase Auth siap
+                    if (!window.firebaseAuth) {
+                        await new Promise(resolve => {
+                            const checkAuth = setInterval(() => {
+                                if (window.firebaseAuth) {
+                                    clearInterval(checkAuth);
+                                    resolve();
+                                }
+                            }, 100);
+                        });
+                    }
+
+                    // Register dengan Firebase
+                    const userCredential = await window.createUserWithEmailAndPassword(
+                        window.firebaseAuth,
+                        email,
+                        password
+                    );
+
+                    const user = userCredential.user;
+
+                    // Simpan/update user data ke Firestore (WAIT sampai selesai)
+                    console.log('🔄 [Register] Attempting to save user to Firestore...');
+                    
+                    if (window.saveUserToFirestore) {
+                        try {
+                            const firestoreResult = await window.saveUserToFirestore(user, {
+                                displayName: name || 'Operator MBG',
+                                provider: 'email'
+                            });
+                            
+                            if (firestoreResult) {
+                                console.log('✅ [Register] User data saved to Firestore successfully');
+                                showSuccess('Registration successful! Redirecting...');
+                                
+                                // Tunggu 1 detik untuk memastikan data tersimpan, lalu redirect
+                                await new Promise(resolve => setTimeout(resolve, 1000));
+                                window.location.href = 'beranda.html';
+                            } else {
+                                console.error('❌ [Register] Failed to save user data to Firestore');
+                                showError('Registrasi berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                                setRegisterLoading(false);
+                                return;
+                            }
+                        } catch (saveError) {
+                            console.error('❌ [Register] Error calling saveUserToFirestore:', saveError);
+                            showError('Registrasi berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                            setRegisterLoading(false);
+                            return;
+                        }
+                    } else {
+                        console.error('❌ [Register] saveUserToFirestore function not available');
+                        showError('Sistem belum siap. Silakan refresh halaman dan coba lagi.');
+                        setRegisterLoading(false);
+                        return;
+                    }
+
+                } catch (error) {
+                    console.error('Register error:', error);
+                    setRegisterLoading(false);
+                    
+                    let errorMsg = 'An error occurred during registration.';
+                    
+                    switch(error.code) {
+                        case 'auth/email-already-in-use':
+                            errorMsg = 'Email already registered. Please use another email or sign in with this email.';
+                            break;
+                        case 'auth/invalid-email':
+                            errorMsg = 'Invalid email format.';
+                            break;
+                        case 'auth/weak-password':
+                            errorMsg = 'Password too weak. Use a stronger password.';
+                            break;
+                        case 'auth/network-request-failed':
+                            errorMsg = 'Internet connection problem. Please check your connection.';
+                            break;
+                        default:
+                            errorMsg = error.message || 'An error occurred during registration.';
+                    }
+                    
+                    showError(errorMsg);
+                }
+            });
+        }
+
+        // Forgot password handler
+        const forgotPasswordLink = document.getElementById('forgot-password');
+        const forgotPasswordModal = document.getElementById('forgot-password-modal');
+        const closeForgotModal = document.getElementById('close-forgot-modal');
+        const forgotPasswordForm = document.getElementById('forgot-password-form');
+        const sendResetBtn = document.getElementById('send-reset-btn');
+        const sendResetBtnText = document.getElementById('send-reset-btn-text');
+        const sendResetSpinner = document.getElementById('send-reset-spinner');
+
+        function setResetLoading(isLoading) {
+            if (isLoading) {
+                sendResetBtn.disabled = true;
+                sendResetBtnText.textContent = 'Sending...';
+                sendResetSpinner.classList.remove('hidden');
+            } else {
+                sendResetBtn.disabled = false;
+                sendResetBtnText.textContent = 'Send Reset Link';
+                sendResetSpinner.classList.add('hidden');
+            }
+        }
+
+        if (forgotPasswordLink) {
+            forgotPasswordLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                if (forgotPasswordModal) {
+                    forgotPasswordModal.classList.remove('hidden');
+                    document.getElementById('forgot-email').value = document.getElementById('email').value || '';
+                }
+            });
+        }
+
+        if (closeForgotModal) {
+            closeForgotModal.addEventListener('click', function() {
+                if (forgotPasswordModal) {
+                    forgotPasswordModal.classList.add('hidden');
+                }
+            });
+        }
+
+        // Close modal when clicking outside
+        if (forgotPasswordModal) {
+            forgotPasswordModal.addEventListener('click', function(e) {
+                if (e.target === forgotPasswordModal) {
+                    forgotPasswordModal.classList.add('hidden');
+                }
+            });
+        }
+
+        if (forgotPasswordForm) {
+            forgotPasswordForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                hideMessages();
+                setResetLoading(true);
+
+                const email = document.getElementById('forgot-email').value;
+
+                try {
+                    // Tunggu Firebase Auth siap
+                    if (!window.firebaseAuth) {
+                        await new Promise(resolve => {
+                            const checkAuth = setInterval(() => {
+                                if (window.firebaseAuth) {
+                                    clearInterval(checkAuth);
+                                    resolve();
+                                }
+                            }, 100);
+                        });
+                    }
+
+                    // Kirim email reset password
+                    await window.sendPasswordResetEmail(
+                        window.firebaseAuth,
+                        email
+                    );
+
+                    showSuccess('Password reset email has been sent! Please check your email inbox.');
+                    
+                    // Tutup modal setelah 2 detik
+                    setTimeout(() => {
+                        if (forgotPasswordModal) {
+                            forgotPasswordModal.classList.add('hidden');
+                        }
+                    }, 2000);
+
+                } catch (error) {
+                    console.error('Reset password error:', error);
+                    setResetLoading(false);
+                    
+                    let errorMsg = 'An error occurred while sending password reset email.';
+                    
+                    switch(error.code) {
+                        case 'auth/user-not-found':
+                            errorMsg = 'Email not registered.';
+                            break;
+                        case 'auth/invalid-email':
+                            errorMsg = 'Invalid email format.';
+                            break;
+                        case 'auth/too-many-requests':
+                            errorMsg = 'Too many requests. Please try again later.';
+                            break;
+                        case 'auth/network-request-failed':
+                            errorMsg = 'Internet connection problem. Please check your connection.';
+                            break;
+                        default:
+                            errorMsg = error.message || 'An error occurred while sending password reset email.';
+                    }
+                    
+                    showError(errorMsg);
+                }
+            });
+        }
+
+        // Google Login handler
+        const googleLoginBtn = document.getElementById('google-login-btn');
+        const googleLoginBtnText = document.getElementById('google-login-btn-text');
+        const googleLoginSpinner = document.getElementById('google-login-spinner');
+
+        function setGoogleLoading(isLoading) {
+            if (isLoading) {
+                googleLoginBtn.disabled = true;
+                googleLoginBtnText.textContent = 'Processing...';
+                googleLoginSpinner.classList.remove('hidden');
+            } else {
+                googleLoginBtn.disabled = false;
+                googleLoginBtnText.textContent = 'Sign in with Google';
+                googleLoginSpinner.classList.add('hidden');
+            }
+        }
+
+        if (googleLoginBtn) {
+            googleLoginBtn.addEventListener('click', async function() {
+                hideMessages();
+                setGoogleLoading(true);
+
+                try {
+                    // Tunggu Firebase Auth siap
+                    if (!window.firebaseAuth || !window.signInWithPopup || !window.googleProvider) {
+                        await new Promise(resolve => {
+                            const checkAuth = setInterval(() => {
+                                if (window.firebaseAuth && window.signInWithPopup && window.googleProvider) {
+                                    clearInterval(checkAuth);
+                                    resolve();
+                                }
+                            }, 100);
+                        });
+                    }
+
+                    // Login dengan Google
+                    const result = await window.signInWithPopup(
+                        window.firebaseAuth,
+                        window.googleProvider
+                    );
+
+                    const user = result.user;
+
+                    // Simpan/update user data ke Firestore (WAIT sampai selesai)
+                    console.log('🔄 [Google Login] Attempting to save user to Firestore...');
+                    
+                    if (window.saveUserToFirestore) {
+                        try {
+                            const firestoreResult = await window.saveUserToFirestore(user, {
+                                displayName: user.displayName || 'Operator MBG',
+                                photoURL: user.photoURL,
+                                provider: 'google'
+                            });
+                            
+                            if (firestoreResult) {
+                                console.log('✅ [Google Login] User data saved to Firestore successfully');
+                                showSuccess('Google login successful! Redirecting...');
+                                
+                                // Tunggu 1 detik untuk memastikan data tersimpan, lalu redirect
+                                await new Promise(resolve => setTimeout(resolve, 1000));
+                                window.location.href = 'beranda.html';
+                            } else {
+                                console.error('❌ [Google Login] Failed to save user data to Firestore');
+                                showError('Login berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                                setGoogleLoading(false);
+                                return;
+                            }
+                        } catch (saveError) {
+                            console.error('❌ [Google Login] Error calling saveUserToFirestore:', saveError);
+                            showError('Login berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                            setGoogleLoading(false);
+                            return;
+                        }
+                    } else {
+                        console.error('❌ [Google Login] saveUserToFirestore function not available');
+                        showError('Sistem belum siap. Silakan refresh halaman dan coba lagi.');
+                        setGoogleLoading(false);
+                        return;
+                    }
+
+                } catch (error) {
+                    console.error('Google login error:', error);
+                    setGoogleLoading(false);
+                    
+                    let errorMsg = 'An error occurred during Google login.';
+                    
+                    switch(error.code) {
+                        case 'auth/popup-closed-by-user':
+                            errorMsg = 'Login popup closed. Please try again.';
+                            break;
+                        case 'auth/popup-blocked':
+                            errorMsg = 'Popup blocked by browser. Please allow popups for this site.';
+                            break;
+                        case 'auth/cancelled-popup-request':
+                            errorMsg = 'Only one popup is allowed at a time.';
+                            break;
+                        case 'auth/account-exists-with-different-credential':
+                            errorMsg = 'An account with this email is already registered with a different method.';
+                            break;
+                        case 'auth/network-request-failed':
+                            errorMsg = 'Internet connection problem. Please check your connection.';
+                            break;
+                        default:
+                            errorMsg = error.message || 'An error occurred during Google login.';
+                    }
+                    
+                    showError(errorMsg);
+                }
+            });
+        }
+
+        // Google Register handler (same as login, but for register form)
+        const googleRegisterBtn = document.getElementById('google-register-btn');
+        const googleRegisterBtnText = document.getElementById('google-register-btn-text');
+        const googleRegisterSpinner = document.getElementById('google-register-spinner');
+
+        function setGoogleRegisterLoading(isLoading) {
+            if (isLoading) {
+                googleRegisterBtn.disabled = true;
+                googleRegisterBtnText.textContent = 'Processing...';
+                googleRegisterSpinner.classList.remove('hidden');
+            } else {
+                googleRegisterBtn.disabled = false;
+                googleRegisterBtnText.textContent = 'Register with Google';
+                googleRegisterSpinner.classList.add('hidden');
+            }
+        }
+
+        if (googleRegisterBtn) {
+            googleRegisterBtn.addEventListener('click', async function() {
+                hideMessages();
+                setGoogleRegisterLoading(true);
+
+                try {
+                    // Tunggu Firebase Auth siap
+                    if (!window.firebaseAuth || !window.signInWithPopup || !window.googleProvider) {
+                        await new Promise(resolve => {
+                            const checkAuth = setInterval(() => {
+                                if (window.firebaseAuth && window.signInWithPopup && window.googleProvider) {
+                                    clearInterval(checkAuth);
+                                    resolve();
+                                }
+                            }, 100);
+                        });
+                    }
+
+                    // Login dengan Google (akan otomatis membuat akun jika belum ada)
+                    const result = await window.signInWithPopup(
+                        window.firebaseAuth,
+                        window.googleProvider
+                    );
+
+                    const user = result.user;
+
+                    // Simpan/update user data ke Firestore (WAIT sampai selesai)
+                    console.log('🔄 [Google Register] Attempting to save user to Firestore...');
+                    
+                    if (window.saveUserToFirestore) {
+                        try {
+                            const firestoreResult = await window.saveUserToFirestore(user, {
+                                displayName: user.displayName || 'Operator MBG',
+                                photoURL: user.photoURL,
+                                provider: 'google'
+                            });
+                            
+                            if (firestoreResult) {
+                                console.log('✅ [Google Register] User data saved to Firestore successfully');
+                                showSuccess('Google registration successful! Redirecting...');
+                                
+                                // Tunggu 1 detik untuk memastikan data tersimpan, lalu redirect
+                                await new Promise(resolve => setTimeout(resolve, 1000));
+                                window.location.href = 'beranda.html';
+                            } else {
+                                console.error('❌ [Google Register] Failed to save user data to Firestore');
+                                showError('Registrasi berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                                setGoogleRegisterLoading(false);
+                                return;
+                            }
+                        } catch (saveError) {
+                            console.error('❌ [Google Register] Error calling saveUserToFirestore:', saveError);
+                            showError('Registrasi berhasil, tetapi gagal menyimpan data. Silakan coba lagi.');
+                            setGoogleRegisterLoading(false);
+                            return;
+                        }
+                    } else {
+                        console.error('❌ [Google Register] saveUserToFirestore function not available');
+                        showError('Sistem belum siap. Silakan refresh halaman dan coba lagi.');
+                        setGoogleRegisterLoading(false);
+                        return;
+                    }
+
+                } catch (error) {
+                    console.error('Google register error:', error);
+                    setGoogleRegisterLoading(false);
+                    
+                    let errorMsg = 'An error occurred during Google registration.';
+                    
+                    switch(error.code) {
+                        case 'auth/popup-closed-by-user':
+                            errorMsg = 'Login popup closed. Please try again.';
+                            break;
+                        case 'auth/popup-blocked':
+                            errorMsg = 'Popup blocked by browser. Please allow popups for this site.';
+                            break;
+                        case 'auth/cancelled-popup-request':
+                            errorMsg = 'Only one popup is allowed at a time.';
+                            break;
+                        case 'auth/account-exists-with-different-credential':
+                            errorMsg = 'An account with this email is already registered with a different method.';
+                            break;
+                        case 'auth/network-request-failed':
+                            errorMsg = 'Internet connection problem. Please check your connection.';
+                            break;
+                        default:
+                            errorMsg = error.message || 'An error occurred during Google registration.';
+                    }
+                    
+                    showError(errorMsg);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
+

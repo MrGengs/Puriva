@@ -1,0 +1,120 @@
+/* Custom styles untuk aplikasi PURIVA */
+
+/* Animasi untuk toggle switch */
+.toggle-checkbox:checked + .toggle-label .toggle-dot {
+    transform: translateX(1.5rem);
+}
+
+/* Animasi untuk tombol */
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.8;
+    }
+}
+
+.pulse-animation {
+    animation: pulse 2s infinite;
+}
+
+/* Efek untuk card */
+.card-hover {
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.card-hover:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Sembunyikan scrollbar vertikal di semua halaman - konten tetap bisa di-scroll */
+html, body {
+    overflow-x: hidden; /* Sembunyikan scrollbar horizontal */
+    scrollbar-width: none; /* Firefox - sembunyikan scrollbar */
+    -ms-overflow-style: none; /* IE and Edge - sembunyikan scrollbar */
+}
+
+/* Chrome, Safari, Opera - sembunyikan scrollbar tapi tetap bisa scroll */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+    background: transparent;
+}
+
+/* Pastikan semua elemen bisa scroll tanpa menampilkan scrollbar */
+* {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+}
+
+*::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
+    width: 0;
+    height: 0;
+}
+
+/* Sembunyikan ikon default browser untuk input password */
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-strong-password-auto-fill-button {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+}
+
+/* Hide default eye icon for password input in some browsers */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+    display: none;
+}
+
+input[type="password"]::-webkit-reveal,
+input[type="password"]::-webkit-clear-button {
+    display: none !important;
+}
+
+/* Fix untuk toggle password button - pastikan hanya satu ikon dan posisi benar */
+#toggle-password,
+#toggle-register-password,
+#toggle-register-confirm-password {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+    outline: none !important;
+}
+
+#toggle-password i,
+#toggle-register-password i,
+#toggle-register-confirm-password i {
+    display: block !important;
+    font-size: 1rem !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+    color: #6b7280 !important;
+    transition: color 0.2s !important;
+}
+
+#toggle-password:hover i,
+#toggle-register-password:hover i,
+#toggle-register-confirm-password:hover i {
+    color: #374151 !important;
+}
+
+#toggle-password i:not(:first-child),
+#toggle-register-password i:not(:first-child),
+#toggle-register-confirm-password i:not(:first-child) {
+    display: none !important;
+}

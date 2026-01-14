@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PURIVA - Riwayat Sterilisasi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/png" href="image/logo.png">
+    
+    <!-- Firebase Init - harus di-load pertama -->
+    <script type="module" src="js/firebase-init.js"></script>
+    <!-- Auth Check - harus di-load setelah Firebase Init -->
+    <script type="module" src="js/auth-check.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="bg-white p-2 rounded-full">
+                    <i class="fas fa-history text-blue-600 text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">Sterilization History</h1>
+                    <p class="text-xs opacity-80">Quality Control & Process Results</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="container mx-auto p-4 pb-20">
+        <!-- Statistik Riwayat -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">This Month's Statistics</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white rounded-xl shadow p-4 text-center">
+                    <div class="text-2xl font-bold text-blue-600" id="total-batches">0</div>
+                    <div class="text-sm text-gray-600">Total Batch</div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-4 text-center">
+                    <div class="text-2xl font-bold text-green-600" id="success-rate">0%</div>
+                    <div class="text-sm text-gray-600">Average Reduction</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Filter -->
+        <div class="mb-6">
+            <div class="bg-white rounded-xl shadow p-4">
+                <h3 class="font-medium text-gray-800 mb-3">Filter History</h3>
+                <div class="flex space-x-2 overflow-x-auto pb-2">
+                    <button class="filter-btn active px-4 py-2 bg-blue-600 text-white rounded-full text-sm font-medium whitespace-nowrap" data-filter="all">
+                        All
+                    </button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium whitespace-nowrap" data-filter="today">
+                        Today
+                    </button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium whitespace-nowrap" data-filter="week">
+                        Last 7 Days
+                    </button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium whitespace-nowrap" data-filter="month">
+                        This Month
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- History List -->
+        <div>
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-800">Sterilization History</h2>
+                <button id="export-btn" class="text-blue-600 text-sm font-medium">
+                    <i class="fas fa-download mr-1"></i> Export
+                </button>
+            </div>
+            
+            <div class="space-y-4" id="history-list">
+                <!-- History will be loaded via JavaScript -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Detail Riwayat -->
+    <div id="detail-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+            <div class="p-4 border-b border-gray-200 sticky top-0 bg-white">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-bold text-gray-800">Batch Details</h3>
+                    <button id="close-detail-modal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="p-4">
+                <!-- Header Detail -->
+                <div class="mb-4">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h4 id="detail-batch-id" class="font-bold text-gray-800 text-lg">MBG-2025-11-20-001</h4>
+                            <p id="detail-date" class="text-gray-600 text-sm">Rabu, 20 November 2025 • 10:30 WIB</p>
+                        </div>
+                        <div id="detail-status-badge"></div>
+                    </div>
+                </div>
+                
+                <!-- Statistik Detail -->
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-blue-50 rounded-lg p-3 text-center">
+                        <div class="text-sm text-gray-600">Duration</div>
+                        <div id="detail-duration" class="text-lg font-bold text-blue-700">15 min</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-3 text-center">
+                        <div class="text-sm text-gray-600">Reduction</div>
+                        <div id="detail-reduction" class="text-lg font-bold text-green-700">94%</div>
+                    </div>
+                </div>
+                
+                <!-- Menus in Batch -->
+                <div class="mb-4">
+                    <h4 class="font-medium text-gray-800 mb-2">Menus in Batch</h4>
+                    <div class="space-y-2" id="detail-menus">
+                        <!-- Menus will be loaded via JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- Process Log -->
+                <div class="mb-4">
+                    <h4 class="font-medium text-gray-800 mb-2">Process Log</h4>
+                    <div class="space-y-2" id="detail-logs">
+                        <!-- Log will be loaded via JavaScript -->
+                    </div>
+                </div>
+                
+                <!-- QC Notes -->
+                <div>
+                    <h4 class="font-medium text-gray-800 mb-2">QC Notes</h4>
+                    <div class="bg-gray-50 rounded-lg p-3">
+                        <p id="detail-notes" class="text-gray-700 text-sm">
+                            Batch successfully processed with 94% bacterial reduction. All food is safe for consumption.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigasi Bawah -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-3 shadow-lg z-10">
+        <div class="container mx-auto flex justify-around">
+            <a href="beranda.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-home text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Home</span>
+            </a>
+            <a href="scan.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-camera text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Scan</span>
+            </a>
+            <a href="kontrol.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-sliders-h text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Kontrol</span>
+            </a>
+            <a href="history.html" class="flex flex-col items-center text-blue-600">
+                <i class="fas fa-history text-xl"></i>
+                <span class="text-xs mt-1 font-medium">History</span>
+            </a>
+            <a href="profile.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-user text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Profile</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- SheetJS untuk export Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Initialize history page
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeHistoryPage();
+        });
+    </script>
+</body>
+</html>

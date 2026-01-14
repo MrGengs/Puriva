@@ -1,0 +1,73 @@
+{
+  "rules": {
+    "sensor": {
+      ".read": true,
+      ".write": true,
+      "mq8": {
+        ".read": true,
+        ".write": true
+      },
+      "mq6": {
+        ".read": true,
+        ".write": true
+      },
+      "mq3": {
+        ".read": true,
+        ".write": true
+      },
+      "dht": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "relay1": {
+      ".read": true,
+      ".write": true,
+      "state": {
+        ".read": true,
+        ".write": true
+      },
+      "name": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "relay3": {
+      ".read": true,
+      ".write": true,
+      "state": {
+        ".read": true,
+        ".write": true
+      },
+      "name": {
+        ".read": true,
+        ".write": false
+      }
+    },
+    "device": {
+      ".read": true,
+      ".write": true,
+      "status": {
+        ".read": true,
+        ".write": true
+      },
+      "currentUser": {
+        ".read": true,
+        ".write": true,
+        "uid": {
+          ".read": true,
+          ".write": true
+        },
+        "email": {
+          ".read": true,
+          ".write": true
+        },
+        "timestamp": {
+          ".read": true,
+          ".write": true
+        }
+      }
+    }
+  }
+}
+

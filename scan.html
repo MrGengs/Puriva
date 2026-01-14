@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PURIVA - Scan Food</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/png" href="image/logo.png">
+    
+    <!-- Firebase Init - must be loaded first -->
+    <script type="module" src="js/firebase-init.js"></script>
+    <!-- Auth Check - must be loaded after Firebase Init -->
+    <script type="module" src="js/auth-check.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex items-center">
+            <div class="flex items-center space-x-2">
+                <div class="bg-white p-2 rounded-full">
+                    <i class="fas fa-camera text-blue-600 text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">Scan Food</h1>
+                    <p class="text-xs opacity-80">Identify type & determine UV time</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4 pb-20">
+
+
+        <!-- Area Scan -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">Scan Menu</h2>
+            <div class="bg-white rounded-xl shadow p-4 text-center">
+                <!-- Camera Preview -->
+                <div id="camera-preview" class="bg-gray-100 rounded-lg h-64 flex flex-col items-center justify-center mb-4 relative overflow-hidden">
+                    <!-- Placeholder when camera is not active -->
+                    <div id="preview-placeholder" class="text-center">
+                        <i class="fas fa-utensils text-5xl text-gray-400 mb-3"></i>
+                        <p class="text-gray-600">Loading camera...</p>
+                        <p class="text-gray-500 text-sm mt-2">Ensure sufficient lighting</p>
+                    </div>
+                    
+                    <!-- Camera Video Stream -->
+                    <video id="camera-video" autoplay playsinline class="w-full h-full object-cover rounded-lg" style="display: none;"></video>
+                    
+                    <!-- Captured Image -->
+                    <img id="captured-image" src="" alt="Captured image" class="w-full h-full object-cover rounded-lg" style="display: none;">
+                    
+                    <!-- Canvas for capture (hidden) -->
+                    <canvas id="capture-canvas" style="display: none;"></canvas>
+                </div>
+                
+                <!-- Action Buttons -->
+                <div class="grid grid-cols-1 gap-4 mb-4">
+                    <button id="scan-btn" class="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl shadow p-4 flex flex-col items-center justify-center">
+                        <i class="fas fa-camera-retro text-2xl mb-2"></i>
+                        <span class="font-medium">Scan Now</span>
+                    </button>
+                </div>
+                
+
+            </div>
+        </div>
+
+        <!-- AI Identification Results -->
+        <div class="mb-6" id="scan-results" style="display: none;">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-800">AI Identification Results</h2>
+                <button id="rescan-btn" class="text-blue-600 text-sm font-medium">
+                    <i class="fas fa-redo-alt mr-1"></i> Scan Again
+                </button>
+            </div>
+            
+            <!-- AI Accuracy -->
+            <div class="bg-white rounded-xl shadow p-4 mb-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-gray-800">Identification Accuracy</h3>
+                        <p class="text-gray-600 text-sm">AI recognizes food type</p>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-2xl font-bold text-green-600" id="ai-accuracy-display">--%</div>
+                        <div class="text-xs text-gray-600">Accuracy</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Detected Food Details -->
+            <div class="mb-4">
+                <h3 class="font-medium text-gray-800 mb-3">Detected Food</h3>
+                <div class="space-y-3" id="detected-foods">
+                    <!-- Detection results will be loaded via JavaScript -->
+                </div>
+            </div>
+            
+            <!-- Rekomendasi Waktu UV -->
+            <div class="bg-gradient-to-r from-blue-50 to-white rounded-xl shadow p-4 border border-blue-100 mb-4">
+                <div class="flex items-start">
+                    <div class="bg-blue-100 p-3 rounded-lg mr-3">
+                        <i class="fas fa-robot text-blue-600 text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-800 mb-2">AI Recommendation</h3>
+                        <div class="mb-2">
+                            <div class="text-sm text-gray-600 mb-1">Optimal UV-C Time</div>
+                            <div class="text-xl font-bold text-blue-700" id="recommended-time">-- minutes</div>
+                        </div>
+                        <p class="text-gray-700 text-sm">
+                            Based on the detected food types, AI recommends UV-C sterilization time of <span class="font-medium" id="recommended-time-text">-- minutes</span>.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Catatan Penting -->
+            <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-4 mb-6">
+                <div class="flex items-start">
+                    <i class="fas fa-exclamation-triangle text-yellow-600 text-xl mt-1 mr-3"></i>
+                    <div>
+                        <h4 class="font-bold text-gray-800 mb-1">Important Note</h4>
+                        <p class="text-gray-700 text-sm">
+                            <strong>AI has not performed contamination detection.</strong> Bacterial contamination will be reduced after the UV-C sterilization process.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 gap-4">
+                <button id="save-scan-btn" class="bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-xl shadow p-4 flex flex-col items-center justify-center">
+                    <i class="fas fa-save text-2xl mb-2"></i>
+                    <span class="font-medium">Save Results</span>
+                </button>
+                <button id="process-btn" class="bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl shadow p-4 flex flex-col items-center justify-center">
+                    <i class="fas fa-play-circle text-2xl mb-2"></i>
+                    <span class="font-medium">Continue to Sterilization</span>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Save Scan Results Modal -->
+    <div id="save-scan-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-30 hidden">
+        <div class="bg-white rounded-xl shadow-xl w-11/12 max-w-md p-6 relative">
+            <button id="close-save-modal" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Save Scan Results</h3>
+            <form id="save-scan-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="scan-name-input">Item Name</label>
+                    <input id="scan-name-input" type="text" class="w-full border border-gray-200 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Example: White Rice + Side Dish">
+                    <p id="food-info-display" class="text-xs text-gray-600 mt-1" style="display: none;"></p>
+                    <p class="text-xs text-gray-500 mt-1">Give a name for this scan result.</p>
+                </div>
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-medium text-gray-700">Sterilization Time:</span>
+                        <span class="text-lg font-bold text-blue-600" id="save-recommended-time">-- minutes</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">UV-C time recommendation based on scan results</p>
+                </div>
+                <div class="flex justify-end space-x-3 pt-2">
+                    <button type="button" id="cancel-save-scan" class="px-4 py-2 text-gray-600 hover:text-gray-800">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">Save</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-3 shadow-lg z-10">
+        <div class="container mx-auto flex justify-around">
+            <a href="beranda.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-home text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Home</span>
+            </a>
+            <a href="scan.html" class="flex flex-col items-center text-blue-600">
+                <i class="fas fa-camera text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Scan</span>
+            </a>
+            <a href="kontrol.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-sliders-h text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Control</span>
+            </a>
+            <a href="history.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-history text-xl"></i>
+                <span class="text-xs mt-1 font-medium">History</span>
+            </a>
+            <a href="profile.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-user text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Profile</span>
+            </a>
+        </div>
+    </nav>
+
+    <script src="js/config-gemini.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/gemini-api.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        let cameraStream = null;
+        
+        // Initialize scan page
+        document.addEventListener('DOMContentLoaded', async function() {
+            initializeScanPage();
+            
+            // Open camera automatically when page loads
+            await startCamera();
+        });
+        
+        // Function to start camera
+        async function startCamera() {
+            const videoElement = document.getElementById('camera-video');
+            const placeholder = document.getElementById('preview-placeholder');
+            
+            if (!videoElement) return;
+            
+            try {
+                // Request camera access
+                cameraStream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        facingMode: 'environment', // Rear camera for mobile
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    } 
+                });
+                
+                videoElement.srcObject = cameraStream;
+                videoElement.style.display = 'block';
+                
+                if (placeholder) {
+                    placeholder.style.display = 'none';
+                }
+                
+                // Wait for video ready
+                videoElement.addEventListener('loadedmetadata', function() {
+                    showNotification('Camera ready. Point at food and click Capture & Scan', 'success');
+                });
+                
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                if (placeholder) {
+                    placeholder.innerHTML = `
+                        <i class="fas fa-exclamation-triangle text-5xl text-red-400 mb-3"></i>
+                        <p class="text-gray-600">Cannot access camera</p>
+                        <p class="text-gray-500 text-sm mt-2">${error.message}</p>
+                        <button onclick="startCamera()" class="mt-4 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm">
+                            Try Again
+                        </button>
+                    `;
+                }
+                showNotification('Cannot access camera: ' + error.message, 'error');
+            }
+        }
+        
+        // Function to stop camera
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+        }
+        
+        // Event listener for rescan button
+        const rescanBtn = document.getElementById('rescan-btn');
+        if (rescanBtn) {
+            rescanBtn.addEventListener('click', async function() {
+                // Reset scan results
+                const scanResults = document.getElementById('scan-results');
+                if (scanResults) scanResults.style.display = 'none';
+                
+                // Reset preview area
+                const videoElement = document.getElementById('camera-video');
+                const capturedImage = document.getElementById('captured-image');
+                const placeholder = document.getElementById('preview-placeholder');
+                
+                // Hide captured image
+                if (capturedImage) capturedImage.style.display = 'none';
+                
+                // Show camera again
+                if (videoElement && cameraStream) {
+                    videoElement.style.display = 'block';
+                    if (placeholder) placeholder.style.display = 'none';
+                } else {
+                    // Restart camera if not active
+                    await startCamera();
+                }
+                
+                showNotification('Ready for new scan', 'info');
+            });
+        }
+        
+        // Event listener for scan button
+        const scanBtn = document.getElementById('scan-btn');
+        if (scanBtn) {
+            scanBtn.addEventListener('click', async function() {
+                const videoElement = document.getElementById('camera-video');
+                const canvas = document.getElementById('capture-canvas');
+                
+                if (!videoElement || !canvas) return;
+                
+                // Check if video is ready
+                if (videoElement.readyState !== videoElement.HAVE_ENOUGH_DATA) {
+                    showNotification('Camera not ready. Please wait...', 'warning');
+                    return;
+                }
+                
+                // Disable button during process
+                scanBtn.disabled = true;
+                scanBtn.innerHTML = '<i class="fas fa-spinner fa-spin text-2xl mb-2"></i><span class="font-medium">Processing...</span>';
+                
+                try {
+                    // Capture image from video
+                    canvas.width = videoElement.videoWidth;
+                    canvas.height = videoElement.videoHeight;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(videoElement, 0, 0);
+                    
+                    // Convert to base64
+                    const imageDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                    const imageBase64 = imageDataUrl.split(',')[1];
+                    
+                    // Show captured image
+                    const capturedImage = document.getElementById('captured-image');
+                    const placeholder = document.getElementById('preview-placeholder');
+                    
+                    if (capturedImage) {
+                        capturedImage.src = imageDataUrl;
+                        capturedImage.style.display = 'block';
+                    }
+                    if (placeholder) placeholder.style.display = 'none';
+                    if (videoElement) videoElement.style.display = 'none';
+                    
+                    // Call Gemini API - ONLY use real data
+                    showNotification('Identifying food with AI Gemini...', 'info');
+                    
+                    try {
+                        const result = await identifyFoodWithGemini(imageBase64, 'image/jpeg');
+                        
+                        // Validate that this is real data from API
+                        if (!result || !result.foods || result.foods.length === 0) {
+                            throw new Error('No food detected by AI');
+                        }
+                        
+                        // Show REAL results from Gemini API
+                        displayScanResultsWithData(result);
+                        showNotification(`Scan complete! ${result.foods.length} foods identified by AI Gemini`, 'success');
+                        
+                    } catch (apiError) {
+                        console.error('Error calling Gemini API:', apiError);
+                        
+                        // Don't use dummy data - show error and ask user to try again
+                        showNotification('Failed to call AI Gemini: ' + apiError.message + '. Please try again or check internet connection.', 'error');
+                        
+                        // Reset button
+                        scanBtn.disabled = false;
+                        scanBtn.innerHTML = '<i class="fas fa-camera-retro text-2xl mb-2"></i><span class="font-medium">Capture & Scan with AI</span>';
+                        
+                        // Show error message in UI
+                        const scanResults = document.getElementById('scan-results');
+                        if (scanResults) {
+                            scanResults.style.display = 'block';
+                            scanResults.innerHTML = `
+                                <div class="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+                                    <i class="fas fa-exclamation-triangle text-red-500 text-4xl mb-3"></i>
+                                    <h3 class="font-bold text-gray-800 mb-2">Failed to Call AI Gemini</h3>
+                                    <p class="text-gray-600 text-sm mb-4">${apiError.message}</p>
+                                    <button onclick="location.reload()" class="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium">
+                                        Reload Page
+                                    </button>
+                                </div>
+                            `;
+                        }
+                        return; // Don't continue process
+                    }
+                    
+                } catch (error) {
+                    console.error('Error in scan:', error);
+                    showNotification('Error during scan: ' + error.message, 'error');
+                    
+                    // Show error, don't use dummy data
+                    const scanResults = document.getElementById('scan-results');
+                    if (scanResults) {
+                        scanResults.style.display = 'block';
+                        scanResults.innerHTML = `
+                            <div class="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+                                <i class="fas fa-exclamation-triangle text-red-500 text-4xl mb-3"></i>
+                                <h3 class="font-bold text-gray-800 mb-2">Error</h3>
+                                <p class="text-gray-600 text-sm mb-4">${error.message}</p>
+                                    <button onclick="location.reload()" class="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium">
+                                        Reload Page
+                                    </button>
+                            </div>
+                        `;
+                    }
+                } finally {
+                    // Enable button again
+                    scanBtn.disabled = false;
+                    scanBtn.innerHTML = '<i class="fas fa-camera-retro text-2xl mb-2"></i><span class="font-medium">Capture & Scan with AI</span>';
+                }
+            });
+        }
+        
+        // Cleanup when page closes
+        window.addEventListener('beforeunload', function() {
+            stopCamera();
+        });
+    </script>
+</body>
+</html>

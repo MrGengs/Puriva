@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PURIVA - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" type="image/png" href="image/logo.png">
+    
+    <!-- Firebase Init - harus di-load pertama -->
+    <script type="module" src="js/firebase-init.js"></script>
+    <!-- Auth Check - harus di-load setelah Firebase Init -->
+    <script type="module" src="js/auth-check.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-600 to-blue-800 text-white p-4 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <div class="bg-white p-2 rounded-full">
+                    <img src="image/logo.png" alt="PURIVA Logo" class="w-8 h-8 object-contain">
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold">PURIVA</h1>
+                    <p class="text-xs opacity-80">UV-C & AI Sterilization System</p>
+                </div>
+            </div>
+            <div class="text-right">
+                <p class="text-sm font-light" id="current-date"></p>
+                <p class="text-sm font-light" id="current-time"></p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="container mx-auto p-4 pb-20">
+        <!-- Status Chamber -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">UV Chamber Status</h2>
+            <div class="bg-white rounded-xl shadow p-4">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center">
+                        <div id="chamber-status-icon" class="bg-green-100 p-3 rounded-lg mr-3">
+                            <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h3 id="chamber-status-text" class="font-bold text-gray-800">Ready to Use</h3>
+                            <p id="chamber-status-desc" class="text-gray-600 text-sm">UV Chamber in optimal condition</p>
+                        </div>
+                    </div>
+                    <div id="chamber-status-badge" class="text-right">
+                        <div class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">Active</div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 text-center">
+                    <div>
+                        <div class="text-sm text-gray-600">Temperature</div>
+                        <div class="text-lg font-bold text-blue-600" id="chamber-temp">--°C</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-600">Humidity</div>
+                        <div class="text-lg font-bold text-green-600" id="chamber-humidity">--%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gas Sensor Status -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">Gas Sensor Status</h2>
+            <div class="bg-white rounded-xl shadow p-4">
+                <div class="grid grid-cols-3 gap-4 text-center">
+                    <div>
+                        <div class="text-sm text-gray-600 mb-1">MQ3 (Alcohol)</div>
+                        <div class="text-lg font-bold text-orange-600" id="sensor-mq3">--</div>
+                        <div class="text-xs text-gray-500 mt-1">PPM</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-600 mb-1">MQ6 (LPG)</div>
+                        <div class="text-lg font-bold text-red-600" id="sensor-mq6">--</div>
+                        <div class="text-xs text-gray-500 mt-1">PPM</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-600 mb-1">MQ8 (Hydrogen)</div>
+                        <div class="text-lg font-bold text-purple-600" id="sensor-mq8">--</div>
+                        <div class="text-xs text-gray-500 mt-1">PPM</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Statistics -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">Today's Statistics</h2>
+            <div class="grid grid-cols-3 gap-4">
+                <div class="bg-white rounded-xl shadow p-4 text-center border-t-4 border-blue-500">
+                    <div class="text-2xl font-bold text-blue-600" id="total-menu">--</div>
+                    <div class="text-sm text-gray-600">Processed Menus</div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-4 text-center border-t-4 border-green-500">
+                    <div class="text-2xl font-bold text-green-600" id="success-rate">--%</div>
+                    <div class="text-sm text-gray-600">Bacteria Reduction</div>
+                </div>
+                <div class="bg-white rounded-xl shadow p-4 text-center border-t-4 border-purple-500">
+                    <div class="text-2xl font-bold text-purple-600" id="ai-accuracy">--%</div>
+                    <div class="text-sm text-gray-600">AI Accuracy</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Today's Menu -->
+        <div class="mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-gray-800">Today's Menu</h2>
+                <a href="menu.html" class="text-blue-600 text-sm font-medium">
+                    View All
+                </a>
+            </div>
+            
+            <div class="bg-white rounded-xl shadow p-4">
+                <div class="space-y-3" id="today-menu-list">
+                    <!-- Menus will be loaded via JavaScript -->
+                </div>
+                
+                <div class="mt-4 pt-4 border-t border-gray-100">
+                    <a href="menu.html" class="w-full text-center text-blue-600 font-medium block py-2">
+                        <i class="fas fa-chevron-down mr-1"></i> Lihat lebih banyak
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Aksi Cepat -->
+        <div class="mb-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">Quick action</h2>
+            <div class="grid grid-cols-2 gap-4">
+                    <a href="scan.html" class="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl shadow p-4 flex flex-col items-center justify-center h-32">
+                    <i class="fas fa-camera text-2xl mb-2"></i>
+                    <span class="font-medium">Scan Menu</span>
+                    <span class="text-xs opacity-80 mt-1">Analyze with AI</span>
+                </a>
+                <a href="kontrol.html" class="bg-gradient-to-r from-green-600 to-green-700 text-white rounded-xl shadow p-4 flex flex-col items-center justify-center h-32">
+                    <i class="fas fa-play-circle text-2xl mb-2"></i>
+                    <span class="font-medium">Start Sterilization</span>
+                    <span class="text-xs opacity-80 mt-1">Process batch</span>
+                </a>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Navigasi Bawah -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 py-3 shadow-lg z-10">
+        <div class="container mx-auto flex justify-around">
+            <a href="beranda.html" class="flex flex-col items-center text-blue-600">
+                <i class="fas fa-home text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Home</span>
+            </a>
+            <a href="scan.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-camera text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Scan</span>
+            </a>
+            <a href="kontrol.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-sliders-h text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Control</span>
+            </a>
+            <a href="history.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-history text-xl"></i>
+                <span class="text-xs mt-1 font-medium">History</span>
+            </a>
+            <a href="profile.html" class="flex flex-col items-center text-gray-500 hover:text-blue-600">
+                <i class="fas fa-user text-xl"></i>
+                <span class="text-xs mt-1 font-medium">Profile</span>
+            </a>
+        </div>
+    </nav>
+
+    <script src="js/utils.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Home page initialization will be called automatically by app.js
+        // melalui switch case di DOMContentLoaded
+    </script>
+</body>
+</html>
+
